@@ -1,23 +1,25 @@
 # Multi-Plane U-Net Segmentation of Ankle CBCT Images
 
-**Course:** ME.210.707 – Deep Learning for Medical Imaging  
+**Course:** ME.210.707 Deep Learning for Medical Imaging  
 **Project:** Segmentation of the Distal Tibiofibular Joint in CBCT
 
 ## Project Overview
 
-This project investigates whether combining predictions from two orthogonal imaging planes improves the segmentation of ankle bones in cone-beam computed tomography (CBCT).
+This project looks at whether combining predictions from different imaging planes can improve ankle bone segmentation in cone-beam computed tomography (CBCT) images.
 
-Separate 2D U-Net models were trained using axial and sagittal slices to segment the fibula, tibia, and talus. Their predictions were reconstructed into the original three-dimensional voxel grid and combined using equal-weight probability fusion.
+We trained two separate 2D U-Net models using axial and sagittal slices to segment three ankle bones: the fibula, tibia, and talus. The predictions from both models were reconstructed into the original 3D image space and combined using equal-weight probability fusion.
 
-The evaluation focuses on overall segmentation accuracy, the tibia–fibula interface, anatomical boundary accuracy, model disagreement, and sensitivity to synthetic Gaussian noise.
+The main goal was to determine whether combining the two models improves segmentation accuracy, particularly around the tibia–fibula interface where the bones are close together and more difficult to distinguish.
+
+We also compared boundary accuracy, examined where the models disagreed, and tested how Gaussian noise affected their predictions.
 
 ## Dataset
 
-The project uses `AnkleDataset_DS4.npz`, a course-provided dataset containing 40 ankle CBCT volumes and corresponding segmentation annotations.
+We used `AnkleDataset_DS4.npz`, a course-provided dataset containing 40 ankle CBCT scans and their corresponding segmentation masks.
 
-The dataset was divided into scan-level partitions using random seed 42:
+The dataset was divided into three groups using random seed 42:
 
-| Partition | Scans |
+| Dataset Split | Number of Scans |
 |---|---:|
 | Training | 28 |
 | Validation | 6 |
@@ -25,7 +27,7 @@ The dataset was divided into scan-level partitions using random seed 42:
 
 The exact scan assignments are provided in `configs/dataset_splits.json` and `configs/dataset_splits.csv`.
 
-Segmentation labels were standardized as follows:
+The segmentation labels were standardized as follows:
 
 | Label | Class |
 |---|---|
@@ -34,65 +36,67 @@ Segmentation labels were standardized as follows:
 | 2 | Tibia |
 | 3 | Talus |
 
-Image intensities were clipped to the range [-1000, 2000] and normalized to [0, 1]. Images were stored as `float32` and segmentation masks as `uint8`.
+During preprocessing, image intensities were clipped to the range [-1000, 2000] and normalized to [0, 1]. Images were saved as `float32`, while segmentation masks were saved as `uint8`.
 
-Axial slices were padded to 128 × 128 and sagittal slices to 128 × 144, preserving the original spatial dimensions for later reconstruction.
+Axial slices were padded to 128 × 128 and sagittal slices to 128 × 144. We used padding rather than resizing so that the original image dimensions could be restored after inference.
 
-The course-provided dataset is not included in this repository. Access to the original data is required to reproduce preprocessing and training.
+The original CBCT dataset is not included in this repository. Access to the course-provided dataset is required to reproduce preprocessing and training.
 
 ## Methods
 
-### Model Architecture and Training
+### U-Net Architecture and Training
 
-Two independent 2D U-Nets were trained, one for axial slices and one for sagittal slices.
+We trained two separate 2D U-Net models, one using axial slices and the other using sagittal slices.
 
-Both networks used:
+Both models used the same architecture and training settings:
 
-- One input channel and four output classes.
-- Base channel width of 32.
-- Batch size of 8.
-- Adam optimization with learning rate 0.0001.
-- Combined cross-entropy and soft Dice loss.
-- Weighted foreground sampling during training.
-- Fifteen training epochs.
+- One input channel and four output classes
+- Base channel width of 32
+- Batch size of 8
+- Adam optimizer with a learning rate of 0.0001
+- Combined cross-entropy and soft Dice loss
+- Weighted sampling to increase the representation of slices containing bone, particularly the fibula
+- 15 training epochs
 
-The best validation checkpoint was retained for each model.
+We saved the checkpoint with the best validation performance for each model and used those checkpoints for the final evaluation.
 
-The model architecture and dataset utilities are implemented in `model_utils.py` and `data_utils.py`.
+The U-Net architecture is defined in `model_utils.py`, while the dataset and slice-processing functions are in `data_utils.py`.
 
 ### Multi-Plane Probability Fusion
 
-Each trained U-Net predicts four class probabilities for every input pixel.
+After training, we used both models to generate segmentation predictions for the same 3D CBCT scans.
 
-The 2D probability predictions are reconstructed into the original three-dimensional image grid. The two probability volumes are then combined using:
+Each model produced four class probabilities for every pixel. We reconstructed these predictions into the original 3D volume and then combined the probabilities using equal weights:
 
 **Fused probability = 0.5 × Axial probability + 0.5 × Sagittal probability**
 
-The final segmentation is obtained by selecting the class with the highest fused probability at each voxel.
+The final segmentation label for each voxel was determined by whichever class had the highest fused probability.
 
-No additional fusion network was trained.
+This allowed us to combine information from both imaging planes without training an additional fusion model.
 
 ## Evaluation
 
-Evaluation was performed on six held-out test scans, with additional validation-set analyses.
+We evaluated the models on six held-out test scans. We also used the validation scans for additional experiments and comparisons.
 
-The principal evaluation measures include:
+The evaluation included:
 
-- Class-specific and mean foreground Dice.
-- Tibia–fibula interface Dice and label confusion.
-- Hausdorff distance at the 95th percentile (HD95).
-- Average symmetric surface distance (ASSD).
-- Axial–sagittal disagreement analysis.
-- Paired bootstrap uncertainty intervals.
-- Gaussian noise robustness evaluation.
+- Dice scores for each bone and mean foreground Dice
+- Dice and label confusion around the tibia–fibula interface
+- Hausdorff distance at the 95th percentile (HD95)
+- Average symmetric surface distance (ASSD)
+- Analysis of disagreements between axial and sagittal predictions
+- Paired bootstrap confidence intervals
+- Robustness testing using Gaussian noise
 
-The tibia–fibula interface was evaluated using a ground-truth-defined neighborhood around the two bones. The primary analysis used a five-voxel distance threshold.
+For the interface analysis, we defined a region based on the ground-truth distance to both the tibia and fibula. The main analysis used a five-voxel threshold, and we also tested other thresholds to see whether the results were consistent.
 
-HD95 and ASSD are reported in voxel-coordinate units because effective voxel spacing and orientation in the processed dataset have not been independently verified.
+HD95 and ASSD were measured in voxel-coordinate units because the effective voxel spacing and anatomical orientation of the processed dataset have not been independently verified.
 
-## Main Results
+## Results
 
-### Held-Out Test Performance
+### Whole-Volume Segmentation
+
+The mean foreground Dice scores across the six test scans were:
 
 | Model | Mean Foreground Dice |
 |---|---:|
@@ -100,25 +104,63 @@ HD95 and ASSD are reported in voxel-coordinate units because effective voxel spa
 | Sagittal U-Net | 0.9567 |
 | Multi-Plane Fusion | **0.9604** |
 
-Mean tibia–fibula interface Dice was 0.9393 for axial, 0.9220 for sagittal, and **0.9596 for fusion**.
+Fusion achieved the highest average Dice, although the improvement over sagittal segmentation was relatively small.
 
-Fusion also achieved the lowest mean HD95 (1.0813 voxel-coordinate units) and ASSD (0.1904 voxel-coordinate units).
+### Tibia–Fibula Interface
 
-Paired bootstrap analysis supported improvements relative to axial segmentation, while uncertainty intervals for several fusion-versus-sagittal comparisons included zero. Therefore, the results do not establish statistically significant superiority over sagittal segmentation across all evaluated metrics.
+We also compared the models specifically around the tibia–fibula interface.
+
+| Model | Mean Interface Dice |
+|---|---:|
+| Axial U-Net | 0.9393 |
+| Sagittal U-Net | 0.9220 |
+| Multi-Plane Fusion | **0.9596** |
+
+Fusion showed a larger improvement in this region than in the whole-volume comparison.
+
+This suggests that combining predictions from both planes may be particularly useful in areas where neighboring bones are difficult to separate.
+
+### Boundary Accuracy
+
+We evaluated boundary accuracy using HD95 and ASSD.
+
+| Model | Mean HD95 | Mean ASSD |
+|---|---:|---:|
+| Axial U-Net | 1.9923 | 0.4706 |
+| Sagittal U-Net | 1.1165 | 0.2022 |
+| Multi-Plane Fusion | **1.0813** | **0.1904** |
+
+Fusion achieved the lowest average boundary distances for both metrics.
+
+These values are reported in voxel-coordinate units rather than millimeters.
+
+### Statistical Uncertainty
+
+We used paired bootstrap resampling across the six test scans to estimate uncertainty in the differences between models.
+
+Fusion showed clearer improvements relative to axial segmentation. However, several confidence intervals comparing fusion against sagittal segmentation included zero.
+
+This means that although fusion generally achieved better average results, we cannot conclude that it consistently outperforms sagittal segmentation across all metrics.
+
+The small number of test scans also limits how confidently these results can be generalized.
 
 ### Gaussian Noise Robustness
 
-Additional experiments introduced Gaussian noise to normalized image intensities on six validation scans.
+We tested how Gaussian noise affected segmentation accuracy using the six validation scans.
+
+Noise was added to the normalized images at standard deviations of 0.01 and 0.03, with three noise realizations for each level.
 
 | Model | Clean Dice | Dice at σ = 0.03 |
 |---|---:|---:|
-| Axial | 0.9056 | 0.8788 |
-| Sagittal | 0.9353 | 0.9271 |
-| Fused | **0.9436** | **0.9310** |
+| Axial U-Net | 0.9056 | 0.8788 |
+| Sagittal U-Net | 0.9353 | 0.9271 |
+| Multi-Plane Fusion | **0.9436** | **0.9310** |
 
-Fusion maintained the highest absolute Dice under both tested nonzero noise levels. However, sagittal segmentation exhibited the smallest average Dice degradation relative to clean images.
+Fusion maintained the highest average Dice under both noise levels. However, the sagittal model experienced the smallest decrease in performance relative to clean images.
 
-These results are exploratory because the robustness experiments used the original validation cohort rather than an independent test cohort.
+The error bars also showed variation across the six validation scans, with overlapping standard deviations between models. Therefore, we should not interpret these differences as statistically significant without additional analysis.
+
+Overall, fusion maintained good segmentation accuracy under the tested noise conditions, but it was not consistently more resistant to noise than sagittal segmentation.
 
 ## Repository Structure
 
@@ -149,104 +191,123 @@ These results are exploratory because the robustness experiments used the origin
 
 ## Environment Setup
 
-The project was developed using Python, PyTorch, NumPy, Pandas, SciPy, Matplotlib, and Jupyter notebooks in Google Colab.
+The project was developed using Python and PyTorch in Google Colab.
 
-Install the listed dependencies using:
+The main libraries used were PyTorch, NumPy, Pandas, SciPy, Matplotlib, and nbformat.
+
+To install the listed dependencies, run:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-The dependency versions were recorded from a working Colab environment. PyTorch CPU/CUDA installation requirements may differ across systems, and the listed environment has not been independently verified as a complete reproduction of the original training environment.
+The dependency versions were recorded from a working Colab environment. They may not exactly match the environment used during the original training runs, and PyTorch installation requirements may differ depending on whether a CPU or GPU is being used.
 
-The notebook workflows use Google Drive paths based on:
+The notebooks currently use the following Google Drive project path:
 
 ```python
 PROJECT_ROOT = Path("/content/drive/MyDrive/DLMI_Final_Project")
 ```
 
-Users running the notebooks elsewhere must adjust `PROJECT_ROOT` and ensure the required files exist in the expected directories.
+If running the project somewhere else, this path must be updated to match the local directory structure.
 
 ## Reproducing the Project
 
-### 1. Obtain the dataset
+The notebooks are organized in the order they were developed. The steps below describe how to reproduce the main experiments.
 
-Obtain the course-provided `AnkleDataset_DS4.npz` through an authorized source.
+### 1. Dataset Exploration and Preprocessing
 
-Place it in the location expected by the preprocessing notebook, adjusting paths as necessary.
-
-### 2. Run data exploration and preprocessing
-
-Run the notebooks in this order:
-
-1. `dataset_exploration.ipynb`
-2. `preprocessing.ipynb`
-
-Preprocessing generates standardized image/mask volumes and associated metadata.
-
-Processed volumes should be placed under `data/processed/volumes/`, using filenames such as `scan_001.npz`.
-
-Each processed volume contains `image` and `mask` arrays.
-
-The portable manifest in `data/processed_dataset_manifest.csv` records relative paths and metadata. Existing notebooks may need their local manifest paths adjusted to match the reproduced directory structure.
-
-### 3. Train the plane-specific models
+First, obtain the course-provided `AnkleDataset_DS4.npz` and place it in the location expected by the preprocessing notebook.
 
 Run:
 
-1. `axial_unet_training.ipynb`
-2. `sagittal_unet_training.ipynb`
+1. `notebooks/dataset_exploration.ipynb`
+2. `notebooks/preprocessing.ipynb`
 
-These notebooks train the respective models and save their best-performing checkpoints.
+These notebooks examine the dataset, standardize the segmentation labels, normalize the image intensities, and prepare the processed volumes for training.
 
-Alternatively, use the pretrained checkpoints provided under `models/` to reproduce evaluation without retraining.
+The processed scans are saved in `data/processed/volumes/` with filenames such as `scan_001.npz`.
 
-The checkpoints are tracked using Git LFS. Git LFS should be installed before cloning the repository to retrieve the complete model files.
+Each processed file contains an `image` array and a `mask` array.
 
-### 4. Evaluate fusion and segmentation performance
+The preprocessing settings and dataset splits are available in `configs/`. A portable version of the processed dataset manifest is included in `data/processed_dataset_manifest.csv`.
 
-Run:
+The original notebooks use Google Drive paths, so the manifest and directory references may need to be updated when reproducing the project in another environment.
 
-1. `multiplane_fusion.ipynb`
-2. `final_test_evaluation.ipynb`
-
-These notebooks perform probability reconstruction and fusion, quantitative segmentation evaluation, interface analysis, surface-distance evaluation, and uncertainty analysis.
-
-### 5. Review reproducibility and robustness
+### 2. Model Training
 
 Run:
 
-1. `project_reproducibility_audit.ipynb`
-2. `input_robustness_evaluation.ipynb`
+1. `notebooks/axial_unet_training.ipynb`
+2. `notebooks/sagittal_unet_training.ipynb`
 
-The reproducibility notebook verifies dataset and project consistency. The robustness notebook evaluates the effect of Gaussian intensity noise on frozen model predictions.
+These notebooks train the two U-Net models and save their best-performing checkpoints.
 
-The robustness notebook reuses inference functions from `multiplane_fusion.ipynb`, so that notebook must remain available at the expected path.
+The trained models are already provided in:
 
-Previously generated summary CSV files and figures are available in `results/`.
+- `models/axial_unet_best.pth`
+- `models/sagittal_unet_best.pth`
+
+The checkpoints are stored using Git LFS. Git LFS should be installed before cloning the repository so that the complete checkpoint files are downloaded.
+
+If only the evaluation needs to be reproduced, the provided checkpoints can be used without retraining.
+
+### 3. Multi-Plane Fusion and Test Evaluation
+
+Run:
+
+1. `notebooks/multiplane_fusion.ipynb`
+2. `notebooks/final_test_evaluation.ipynb`
+
+The fusion notebook reconstructs the axial and sagittal probability predictions and combines them using equal-weight averaging.
+
+The final evaluation notebook compares all three methods using whole-volume Dice, interface metrics, boundary distances, model disagreement, and paired bootstrap analysis.
+
+The corresponding CSV files and figures are saved under `results/fusion/` and `results/final_test/`.
+
+### 4. Reproducibility Audit and Robustness Evaluation
+
+Run:
+
+1. `notebooks/project_reproducibility_audit.ipynb`
+2. `notebooks/input_robustness_evaluation.ipynb`
+
+The reproducibility audit checks dataset integrity, model checkpoints, and saved evaluation results.
+
+The robustness notebook tests the effect of Gaussian noise on the frozen axial and sagittal models and their fused predictions.
+
+The robustness experiment also reuses inference functions from `multiplane_fusion.ipynb`, so that notebook must remain in the expected location.
+
+Saved results are available in `results/reproducibility_audit/` and `results/robustness/`.
 
 ## Limitations
 
-The dataset contains only 40 CBCT scans, with six scans reserved for independent testing. This limits the precision and generalizability of the findings.
+There are several limitations to consider when interpreting the results.
 
-The anatomical orientation and effective physical spacing of the processed volumes have not been independently verified. Consequently, the surface-distance measurements should not be interpreted as distances in millimeters.
+First, the dataset contains only 40 CBCT scans, including six held-out test scans. While the models performed well on this dataset, a larger and more diverse test cohort would be needed to determine how well they generalize.
 
-The interface analysis uses a predefined ground-truth-based region and does not directly measure clinical tibiofibular spacing.
+Second, we have not independently verified the anatomical orientation or effective voxel spacing of the processed volumes. As a result, the boundary distance metrics cannot be interpreted directly in millimeters.
 
-The robustness experiment evaluates synthetic Gaussian noise rather than real acquisition artifacts, scanner variation, or external domain shift.
+Third, our tibia–fibula interface analysis focuses on segmentation accuracy within a predefined region. It does not directly measure clinical tibiofibular spacing or determine whether the predictions are accurate enough for surgical use.
 
-The models are intended for research evaluation and are not validated for clinical use.
+Finally, the robustness experiment used synthetic Gaussian noise on validation scans rather than real CBCT acquisition artifacts or images from different scanners.
 
-## Reproducibility
+These results demonstrate the performance of the models under the conditions we tested, but they do not establish clinical readiness.
 
-The repository includes the source code, notebooks, best model checkpoints, preprocessing settings, data partitions, evaluation results, and reproducibility audit summaries.
+## Conclusion
 
-Original and processed CBCT image volumes are intentionally excluded. Authorized access to the source dataset is required for complete independent reproduction.
+Combining axial and sagittal U-Net predictions improved the average segmentation performance on the held-out test scans, particularly around the tibia–fibula interface.
+
+Fusion also achieved the lowest average boundary distances and maintained the highest segmentation Dice under the tested Gaussian noise conditions.
+
+However, the improvement over sagittal segmentation was relatively small for whole-volume Dice, and the uncertainty analysis did not establish consistent superiority across all metrics.
+
+Overall, the results suggest that combining information from different imaging planes can be useful for ankle CBCT segmentation, especially in anatomically challenging regions. Further evaluation on larger and more diverse datasets would be needed to determine how well this approach generalizes.
 
 ## References and Acknowledgments
 
-This work was completed as part of ME.210.707, Deep Learning for Medical Imaging, at Johns Hopkins University.
+This project was completed for ME.210.707 Deep Learning for Medical Imaging at Johns Hopkins University.
 
-The ankle CBCT dataset was provided through the course. The model architecture is based on the U-Net approach to biomedical image segmentation.
+The ankle CBCT dataset was provided through the course.
 
-**Ronneberger, O., Fischer, P., and Brox, T. (2015).** U-Net: Convolutional Networks for Biomedical Image Segmentation. MICCAI, 234–241.
+Ronneberger, O., Fischer, P., and Brox, T. (2015). *U-Net: Convolutional Networks for Biomedical Image Segmentation.* MICCAI, 234–241.
