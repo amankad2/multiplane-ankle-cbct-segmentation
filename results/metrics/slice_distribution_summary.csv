@@ -1,0 +1,7 @@
+split,plane,total_slices,foreground_slices,background_only_slices,fibula_slices,tibia_slices,talus_slices,foreground_percentage
+test,axial,864,300,564,241,220,116,34.72222222222222
+test,sagittal,576,170,406,53,136,131,29.51388888888889
+train,axial,3925,1731,2194,1492,1366,545,44.10191082802548
+train,sagittal,2954,887,2067,325,686,605,30.02708192281652
+validation,axial,854,363,491,294,281,125,42.50585480093677
+validation,sagittal,640,190,450,62,153,135,29.6875

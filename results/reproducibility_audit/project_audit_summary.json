@@ -1,0 +1,194 @@
+{
+  "project": "Multi-Plane U-Net Ankle CBCT Segmentation",
+  "total_checks": 37,
+  "passed": 36,
+  "warnings": 1,
+  "failed": 0,
+  "checks": [
+    {
+      "check": "Project root",
+      "status": "PASS",
+      "details": "Directory found: /content/drive/MyDrive/DLMI_Final_Project"
+    },
+    {
+      "check": "Processed dataset",
+      "status": "PASS",
+      "details": "Directory found: /content/drive/MyDrive/DLMI_Final_Project/data/processed"
+    },
+    {
+      "check": "Dataset splits",
+      "status": "PASS",
+      "details": "Directory found: /content/drive/MyDrive/DLMI_Final_Project/data/splits"
+    },
+    {
+      "check": "Model checkpoints",
+      "status": "PASS",
+      "details": "Directory found: /content/drive/MyDrive/DLMI_Final_Project/models"
+    },
+    {
+      "check": "Saved evaluation results",
+      "status": "PASS",
+      "details": "Directory found: /content/drive/MyDrive/DLMI_Final_Project/results/final_test"
+    },
+    {
+      "check": "Dataset manifest",
+      "status": "PASS",
+      "details": "File found: processed_dataset_manifest.csv"
+    },
+    {
+      "check": "Preprocessing configuration",
+      "status": "PASS",
+      "details": "File found: preprocessing_config.json"
+    },
+    {
+      "check": "Axial model",
+      "status": "PASS",
+      "details": "File found: axial_unet_best.pth"
+    },
+    {
+      "check": "Sagittal model",
+      "status": "PASS",
+      "details": "File found: sagittal_unet_best.pth"
+    },
+    {
+      "check": "Manifest schema",
+      "status": "PASS",
+      "details": "Required columns are present."
+    },
+    {
+      "check": "Dataset completeness",
+      "status": "PASS",
+      "details": "40 unique scans are present in the manifest."
+    },
+    {
+      "check": "Dataset split counts",
+      "status": "PASS",
+      "details": "{'train': 28, 'validation': 6, 'test': 6}"
+    },
+    {
+      "check": "Processed scan integrity",
+      "status": "PASS",
+      "details": "All 40 processed scans passed validation."
+    },
+    {
+      "check": "train vs validation overlap",
+      "status": "PASS",
+      "details": "No shared scan IDs."
+    },
+    {
+      "check": "train vs test overlap",
+      "status": "PASS",
+      "details": "No shared scan IDs."
+    },
+    {
+      "check": "validation vs test overlap",
+      "status": "PASS",
+      "details": "No shared scan IDs."
+    },
+    {
+      "check": "Saved split files",
+      "status": "PASS",
+      "details": "8 files found."
+    },
+    {
+      "check": "Spatial metadata references",
+      "status": "WARNING",
+      "details": "Potential spatial metadata fields found: ['spacing', 'orientation']. Values require verification."
+    },
+    {
+      "check": "Exact processed-file duplicates",
+      "status": "PASS",
+      "details": "No matching SHA-256 hashes across processed files."
+    },
+    {
+      "check": "Axial checkpoint loading",
+      "status": "PASS",
+      "details": "Checkpoint loaded successfully on CPU."
+    },
+    {
+      "check": "Axial parameter validity",
+      "status": "PASS",
+      "details": "118 tensors inspected; 7,768,470 elements."
+    },
+    {
+      "check": "Sagittal checkpoint loading",
+      "status": "PASS",
+      "details": "Checkpoint loaded successfully on CPU."
+    },
+    {
+      "check": "Sagittal parameter validity",
+      "status": "PASS",
+      "details": "118 tensors inspected; 7,768,470 elements."
+    },
+    {
+      "check": "Checkpoint architecture consistency",
+      "status": "PASS",
+      "details": "Matching parameter names and shapes."
+    },
+    {
+      "check": "Axial architecture compatibility",
+      "status": "PASS",
+      "details": "Checkpoint loaded with strict matching; 7,762,564 trainable parameters."
+    },
+    {
+      "check": "Sagittal architecture compatibility",
+      "status": "PASS",
+      "details": "Checkpoint loaded with strict matching; 7,762,564 trainable parameters."
+    },
+    {
+      "check": "U-Net parameter count",
+      "status": "PASS",
+      "details": "Expected 7,762,564; found {'Axial': 7762564, 'Sagittal': 7762564}"
+    },
+    {
+      "check": "Whole-volume Dice results",
+      "status": "PASS",
+      "details": "18 rows, 6 unique test scans"
+    },
+    {
+      "check": "Interface Dice results",
+      "status": "PASS",
+      "details": "18 rows, 6 unique test scans"
+    },
+    {
+      "check": "Surface distance results",
+      "status": "PASS",
+      "details": "18 rows, 6 unique test scans"
+    },
+    {
+      "check": "Model disagreement results",
+      "status": "PASS",
+      "details": "6 rows, 6 unique test scans"
+    },
+    {
+      "check": "Paired bootstrap results",
+      "status": "PASS",
+      "details": "8 rows"
+    },
+    {
+      "check": "Shared module: data_utils.py",
+      "status": "PASS",
+      "details": "Found"
+    },
+    {
+      "check": "Shared module: model_utils.py",
+      "status": "PASS",
+      "details": "Found"
+    },
+    {
+      "check": "Notebook: multiplane_fusion.ipynb",
+      "status": "PASS",
+      "details": "Found at: ['notebooks/multiplane_fusion.ipynb']"
+    },
+    {
+      "check": "Notebook: final_test_evaluation.ipynb",
+      "status": "PASS",
+      "details": "Found at: ['notebooks/final_test_evaluation.ipynb']"
+    },
+    {
+      "check": "Final evaluation figures",
+      "status": "PASS",
+      "details": "7 PNG figures found."
+    }
+  ]
+}

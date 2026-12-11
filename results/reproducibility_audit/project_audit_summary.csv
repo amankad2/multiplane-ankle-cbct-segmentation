@@ -1,0 +1,38 @@
+check,status,details
+Project root,PASS,Directory found: /content/drive/MyDrive/DLMI_Final_Project
+Processed dataset,PASS,Directory found: /content/drive/MyDrive/DLMI_Final_Project/data/processed
+Dataset splits,PASS,Directory found: /content/drive/MyDrive/DLMI_Final_Project/data/splits
+Model checkpoints,PASS,Directory found: /content/drive/MyDrive/DLMI_Final_Project/models
+Saved evaluation results,PASS,Directory found: /content/drive/MyDrive/DLMI_Final_Project/results/final_test
+Dataset manifest,PASS,File found: processed_dataset_manifest.csv
+Preprocessing configuration,PASS,File found: preprocessing_config.json
+Axial model,PASS,File found: axial_unet_best.pth
+Sagittal model,PASS,File found: sagittal_unet_best.pth
+Manifest schema,PASS,Required columns are present.
+Dataset completeness,PASS,40 unique scans are present in the manifest.
+Dataset split counts,PASS,"{'train': 28, 'validation': 6, 'test': 6}"
+Processed scan integrity,PASS,All 40 processed scans passed validation.
+train vs validation overlap,PASS,No shared scan IDs.
+train vs test overlap,PASS,No shared scan IDs.
+validation vs test overlap,PASS,No shared scan IDs.
+Saved split files,PASS,8 files found.
+Spatial metadata references,WARNING,"Potential spatial metadata fields found: ['spacing', 'orientation']. Values require verification."
+Exact processed-file duplicates,PASS,No matching SHA-256 hashes across processed files.
+Axial checkpoint loading,PASS,Checkpoint loaded successfully on CPU.
+Axial parameter validity,PASS,"118 tensors inspected; 7,768,470 elements."
+Sagittal checkpoint loading,PASS,Checkpoint loaded successfully on CPU.
+Sagittal parameter validity,PASS,"118 tensors inspected; 7,768,470 elements."
+Checkpoint architecture consistency,PASS,Matching parameter names and shapes.
+Axial architecture compatibility,PASS,"Checkpoint loaded with strict matching; 7,762,564 trainable parameters."
+Sagittal architecture compatibility,PASS,"Checkpoint loaded with strict matching; 7,762,564 trainable parameters."
+U-Net parameter count,PASS,"Expected 7,762,564; found {'Axial': 7762564, 'Sagittal': 7762564}"
+Whole-volume Dice results,PASS,"18 rows, 6 unique test scans"
+Interface Dice results,PASS,"18 rows, 6 unique test scans"
+Surface distance results,PASS,"18 rows, 6 unique test scans"
+Model disagreement results,PASS,"6 rows, 6 unique test scans"
+Paired bootstrap results,PASS,8 rows
+Shared module: data_utils.py,PASS,Found
+Shared module: model_utils.py,PASS,Found
+Notebook: multiplane_fusion.ipynb,PASS,Found at: ['notebooks/multiplane_fusion.ipynb']
+Notebook: final_test_evaluation.ipynb,PASS,Found at: ['notebooks/final_test_evaluation.ipynb']
+Final evaluation figures,PASS,7 PNG figures found.
