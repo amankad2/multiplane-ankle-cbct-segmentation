@@ -1,0 +1,63 @@
+{
+    "project": "Multi-Plane U-Net Ankle CBCT Segmentation",
+    "dataset": {
+        "filename": "AnkleDataset_DS4.npz",
+        "num_scans": 40,
+        "train_scans": 28,
+        "validation_scans": 6,
+        "test_scans": 6,
+        "random_seed": 42
+    },
+    "normalization": {
+        "method": "fixed_range_min_max",
+        "intensity_min": -1000.0,
+        "intensity_max": 2000.0,
+        "output_range": [
+            0.0,
+            1.0
+        ],
+        "output_dtype": "float32"
+    },
+    "segmentation": {
+        "num_classes": 4,
+        "class_labels": {
+            "0": "background",
+            "1": "fibula",
+            "2": "tibia",
+            "3": "talus"
+        },
+        "output_dtype": "uint8"
+    },
+    "planes": {
+        "axial": {
+            "array_axis": 2,
+            "target_shape": [
+                128,
+                128
+            ]
+        },
+        "sagittal": {
+            "array_axis": 0,
+            "target_shape": [
+                128,
+                144
+            ]
+        },
+        "orientation_verified": false,
+        "voxel_spacing_verified": false
+    },
+    "sampling": {
+        "method": "weighted_random_sampling",
+        "background_weight": 1.0,
+        "foreground_weight": 2.0,
+        "fibula_weight": 4.0,
+        "replacement": true,
+        "training_only": true
+    },
+    "dataloader": {
+        "batch_size": 8,
+        "num_workers": 0,
+        "validation_sampling": "sequential",
+        "test_sampling": "sequential"
+    }
+}
