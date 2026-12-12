@@ -7,15 +7,15 @@
 
 This project looks at whether combining predictions from different imaging planes can improve ankle bone segmentation in cone-beam computed tomography (CBCT) images.
 
-We trained two separate 2D U-Net models using axial and sagittal slices to segment three ankle bones: the fibula, tibia, and talus. The predictions from both models were reconstructed into the original 3D image space and combined using equal-weight probability fusion.
+Two separate 2D U-Net models were trained using axial and sagittal slices to segment three ankle bones: the fibula, tibia, and talus. The predictions from both models were reconstructed into the original 3D image space and combined using equal-weight probability fusion.
 
 The main goal was to determine whether combining the two models improves segmentation accuracy, particularly around the tibia–fibula interface where the bones are close together and more difficult to distinguish.
 
-We also compared boundary accuracy, examined where the models disagreed, and tested how Gaussian noise affected their predictions.
+The project also compared boundary accuracy, examined where the models disagreed, and tested how Gaussian noise affected their predictions.
 
 ## Dataset
 
-We used `AnkleDataset_DS4.npz`, a course-provided dataset containing 40 ankle CBCT scans and their corresponding segmentation masks.
+The project used `AnkleDataset_DS4.npz`, a course-provided dataset containing 40 ankle CBCT scans and their corresponding segmentation masks.
 
 The dataset was divided into three groups using random seed 42:
 
@@ -38,7 +38,7 @@ The segmentation labels were standardized as follows:
 
 During preprocessing, image intensities were clipped to the range [-1000, 2000] and normalized to [0, 1]. Images were saved as `float32`, while segmentation masks were saved as `uint8`.
 
-Axial slices were padded to 128 × 128 and sagittal slices to 128 × 144. We used padding rather than resizing so that the original image dimensions could be restored after inference.
+Axial slices were padded to 128 × 128 and sagittal slices to 128 × 144. Padding was used instead of resizing so that the original image dimensions could be restored after inference.
 
 The original CBCT dataset is not included in this repository. Access to the course-provided dataset is required to reproduce preprocessing and training.
 
@@ -46,7 +46,7 @@ The original CBCT dataset is not included in this repository. Access to the cour
 
 ### U-Net Architecture and Training
 
-We trained two separate 2D U-Net models, one using axial slices and the other using sagittal slices.
+Two separate 2D U-Net models were trained, one using axial slices and the other using sagittal slices.
 
 Both models used the same architecture and training settings:
 
@@ -58,25 +58,25 @@ Both models used the same architecture and training settings:
 - Weighted sampling to increase the representation of slices containing bone, particularly the fibula
 - 15 training epochs
 
-We saved the checkpoint with the best validation performance for each model and used those checkpoints for the final evaluation.
+The checkpoint with the best validation performance was saved for each model and used for the final evaluation.
 
 The U-Net architecture is defined in `model_utils.py`, while the dataset and slice-processing functions are in `data_utils.py`.
 
 ### Multi-Plane Probability Fusion
 
-After training, we used both models to generate segmentation predictions for the same 3D CBCT scans.
+After training, both models were used to generate segmentation predictions for the same 3D CBCT scans.
 
-Each model produced four class probabilities for every pixel. We reconstructed these predictions into the original 3D volume and then combined the probabilities using equal weights:
+Each model produced four class probabilities for every pixel. These predictions were reconstructed into the original 3D volume and then combined using equal weights:
 
 **Fused probability = 0.5 × Axial probability + 0.5 × Sagittal probability**
 
 The final segmentation label for each voxel was determined by whichever class had the highest fused probability.
 
-This allowed us to combine information from both imaging planes without training an additional fusion model.
+This approach combined information from both imaging planes without requiring an additional fusion model.
 
 ## Evaluation
 
-We evaluated the models on six held-out test scans. We also used the validation scans for additional experiments and comparisons.
+The models were evaluated on six held-out test scans. The validation scans were also used for additional experiments and comparisons.
 
 The evaluation included:
 
@@ -88,7 +88,7 @@ The evaluation included:
 - Paired bootstrap confidence intervals
 - Robustness testing using Gaussian noise
 
-For the interface analysis, we defined a region based on the ground-truth distance to both the tibia and fibula. The main analysis used a five-voxel threshold, and we also tested other thresholds to see whether the results were consistent.
+For the interface analysis, a region was defined based on the ground-truth distance to both the tibia and fibula. The main analysis used a five-voxel threshold, with additional thresholds tested to examine whether the results were consistent.
 
 HD95 and ASSD were measured in voxel-coordinate units because the effective voxel spacing and anatomical orientation of the processed dataset have not been independently verified.
 
@@ -108,7 +108,7 @@ Fusion achieved the highest average Dice, although the improvement over sagittal
 
 ### Tibia–Fibula Interface
 
-We also compared the models specifically around the tibia–fibula interface.
+The models were also compared specifically around the tibia–fibula interface.
 
 | Model | Mean Interface Dice |
 |---|---:|
@@ -122,7 +122,7 @@ This suggests that combining predictions from both planes may be particularly us
 
 ### Boundary Accuracy
 
-We evaluated boundary accuracy using HD95 and ASSD.
+Boundary accuracy was evaluated using HD95 and ASSD.
 
 | Model | Mean HD95 | Mean ASSD |
 |---|---:|---:|
@@ -136,17 +136,17 @@ These values are reported in voxel-coordinate units rather than millimeters.
 
 ### Statistical Uncertainty
 
-We used paired bootstrap resampling across the six test scans to estimate uncertainty in the differences between models.
+Paired bootstrap resampling was performed across the six test scans to estimate uncertainty in the differences between models.
 
 Fusion showed clearer improvements relative to axial segmentation. However, several confidence intervals comparing fusion against sagittal segmentation included zero.
 
-This means that although fusion generally achieved better average results, we cannot conclude that it consistently outperforms sagittal segmentation across all metrics.
+This means that although fusion generally achieved better average results, the analysis does not establish that it consistently outperforms sagittal segmentation across all metrics.
 
 The small number of test scans also limits how confidently these results can be generalized.
 
 ### Gaussian Noise Robustness
 
-We tested how Gaussian noise affected segmentation accuracy using the six validation scans.
+The effect of Gaussian noise on segmentation accuracy was evaluated using the six validation scans.
 
 Noise was added to the normalized images at standard deviations of 0.01 and 0.03, with three noise realizations for each level.
 
@@ -158,7 +158,7 @@ Noise was added to the normalized images at standard deviations of 0.01 and 0.03
 
 Fusion maintained the highest average Dice under both noise levels. However, the sagittal model experienced the smallest decrease in performance relative to clean images.
 
-The error bars also showed variation across the six validation scans, with overlapping standard deviations between models. Therefore, we should not interpret these differences as statistically significant without additional analysis.
+The error bars also showed variation across the six validation scans, with overlapping standard deviations between models. These differences should therefore be interpreted cautiously rather than as evidence of statistical significance.
 
 Overall, fusion maintained good segmentation accuracy under the tested noise conditions, but it was not consistently more resistant to noise than sagittal segmentation.
 
@@ -286,13 +286,13 @@ There are several limitations to consider when interpreting the results.
 
 First, the dataset contains only 40 CBCT scans, including six held-out test scans. While the models performed well on this dataset, a larger and more diverse test cohort would be needed to determine how well they generalize.
 
-Second, we have not independently verified the anatomical orientation or effective voxel spacing of the processed volumes. As a result, the boundary distance metrics cannot be interpreted directly in millimeters.
+Second, the anatomical orientation and effective voxel spacing of the processed volumes have not been independently verified. As a result, the boundary distance metrics cannot be interpreted directly in millimeters.
 
-Third, our tibia–fibula interface analysis focuses on segmentation accuracy within a predefined region. It does not directly measure clinical tibiofibular spacing or determine whether the predictions are accurate enough for surgical use.
+Third, the tibia–fibula interface analysis focuses on segmentation accuracy within a predefined region. It does not directly measure clinical tibiofibular spacing or determine whether the predictions are accurate enough for surgical use.
 
 Finally, the robustness experiment used synthetic Gaussian noise on validation scans rather than real CBCT acquisition artifacts or images from different scanners.
 
-These results demonstrate the performance of the models under the conditions we tested, but they do not establish clinical readiness.
+These results demonstrate the performance of the models under the conditions tested, but they do not establish clinical readiness.
 
 ## Conclusion
 
